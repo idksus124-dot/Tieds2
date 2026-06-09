@@ -1,15 +1,13 @@
 import { useState, useEffect } from "react";
-import { useGetMe } from "@workspace/api-client-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link } from "wouter";
 import { X, Sparkles } from "lucide-react";
 
-const STORAGE_KEY = "dt_welcome_dismissed_v1";
+const STORAGE_KEY = "dt_welcome_dismissed_v2";
 const EASE = [0.25, 0.1, 0.25, 1] as const;
 
+const DISCORD_URL = "https://discord.gg/mWHwDR8bg7";
 
 export function WelcomeBanner() {
-  const { data: user, isLoading } = useGetMe();
   const [dismissed, setDismissed] = useState(true);
   const [mounted, setMounted] = useState(false);
 
@@ -24,7 +22,7 @@ export function WelcomeBanner() {
     localStorage.setItem(STORAGE_KEY, "1");
   };
 
-  const show = mounted && !isLoading && !user && !dismissed;
+  const show = mounted && !dismissed;
 
   return (
     <AnimatePresence>
@@ -36,11 +34,9 @@ export function WelcomeBanner() {
           transition={{ duration: 0.4, ease: EASE }}
           className="overflow-hidden relative z-40"
         >
-          {/* Animated shimmer border */}
           <div className="h-px w-full bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
 
           <div className="relative bg-gradient-to-r from-violet-950/90 via-purple-950/90 to-violet-950/90 backdrop-blur-sm border-b border-primary/20 overflow-hidden">
-            {/* Animated background glow */}
             <div className="absolute inset-0 pointer-events-none">
               <motion.div
                 className="absolute top-0 left-1/4 w-64 h-8 rounded-full bg-primary/20 blur-2xl"
@@ -56,7 +52,6 @@ export function WelcomeBanner() {
 
             <div className="relative max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                {/* Pulsing icon */}
                 <motion.div
                   className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center"
                   animate={{ boxShadow: ["0 0 0px rgba(139,92,246,0.4)", "0 0 16px rgba(139,92,246,0.7)", "0 0 0px rgba(139,92,246,0.4)"] }}
@@ -77,13 +72,15 @@ export function WelcomeBanner() {
               </div>
 
               <div className="flex items-center gap-2 flex-shrink-0">
-                <Link
-                  href="/login"
+                <a
+                  href={DISCORD_URL}
+                  target="_blank"
+                  rel="noreferrer"
                   className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white text-xs font-bold px-4 py-1.5 rounded-lg transition-all duration-200 shadow-[0_0_16px_rgba(139,92,246,0.5)] hover:shadow-[0_0_24px_rgba(139,92,246,0.7)] hover:-translate-y-px whitespace-nowrap"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  Register Free
-                </Link>
+                  Join Discord
+                </a>
                 <button
                   onClick={dismiss}
                   className="w-7 h-7 flex items-center justify-center rounded-md text-white/40 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"

@@ -7,24 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GamemodeIcon } from "@/lib/gamemode-icons";
-
-type OverallPlayer = {
-  rank: number;
-  playerId: number;
-  username: string;
-  uuid: string;
-  region: string | null;
-  overallScore: number;
-  rankedGamemodes: number;
-  gamemodes: Array<{
-    gamemodeId: number;
-    gamemodeName: string;
-    gamemodeSlug: string;
-    tierName: string | null;
-    tierColor: string | null;
-    rating: number | null;
-  }>;
-};
+import { fetchLeaderboard, type LeaderboardPlayer } from "@/lib/api";
 
 const REGION_CLS: Record<string, string> = {
   NA: "text-red-400 border-red-500/40 bg-red-500/10",
@@ -62,17 +45,14 @@ function Th({ children, right, center }: { children: React.ReactNode; right?: bo
 export default function Players() {
   const [search, setSearch] = useState("");
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["leaderboard-overall-players"],
-    queryFn: async () => {
-      const res = await fetch("/api/leaderboard/overall");
-      if (!res.ok) throw new Error("Failed");
-      return res.json() as Promise<{ players: OverallPlayer[]; total: number }>;
-    },
+  const { data = [], isLoading } = useQuery({
+    queryKey: ["leaderboard"],
+    queryFn: fetchLeaderboard,
+    refetchInterval: 30_000,
   });
 
-  const filtered = (data?.players ?? []).filter(p =>
-    !search || p.username.toLowerCase().includes(search.toLowerCase())
+  const filtered = data.filter(p =>
+    !search || p.ign.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -84,7 +64,7 @@ export default function Players() {
           <div>
             <h1 className="text-2xl font-black text-white tracking-tight">Players</h1>
             <p className="text-xs text-muted-foreground mt-1">
-              {data ? `${data.total} registered competitors` : "Browse all registered players."}
+              {data.length > 0 ? `${data.length} ranked competitors` : "Browse all ranked players."}
             </p>
           </div>
           <div className="relative w-52 flex-shrink-0">
@@ -98,10 +78,10 @@ export default function Players() {
           </div>
         </div>
 
-        {/* Single tab (all players) */}
+        {/* Tab */}
         <div className="flex items-end gap-0">
           <button className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-card border border-border/60 border-b-0 rounded-t-xl -mb-px z-10">
-            <span className="text-base leading-none">👥</span>
+            <span className="text-base leading-none">&#x1F465;</span>
             <span>All Players</span>
           </button>
         </div>
@@ -129,63 +109,46 @@ export default function Players() {
                     <tr>
                       <Th center>#</Th>
                       <Th>Player</Th>
-                      <Th>Region</Th>
                       <Th center>Modes</Th>
                       <Th>Best Tier</Th>
-                      <Th right>Best ELO</Th>
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.map(player => {
-                      const rankedModes = player.gamemodes.filter(g => g.tierName);
-                      const bestMode = rankedModes.reduce<typeof rankedModes[0] | null>((best, g) => {
-                        if (!best || (g.rating ?? 0) > (best.rating ?? 0)) return g;
-                        return best;
-                      }, null);
-                      const bestElo = rankedModes.length
-                        ? Math.max(...rankedModes.map(g => g.rating ?? 0))
-                        : 0;
-
                       return (
-                        <tr key={player.playerId} className="border-b border-white/5 hover:bg-white/[0.03] transition-colors">
+                        <tr key={player.ign} className="border-b border-white/5 hover:bg-white/[0.03] transition-colors">
                           <td className="px-3 py-3 w-10 text-center">
                             <RankNum rank={player.rank} />
                           </td>
                           <td className="px-3 py-3 min-w-[200px]">
                             <div className="flex items-center gap-2.5">
                               <img
-                                src={`https://mc-heads.net/avatar/${player.uuid}/28`}
-                                alt={player.username}
+                                src={`https://mc-heads.net/avatar/${player.ign}/28`}
+                                alt={player.ign}
                                 className="w-7 h-7 rounded flex-shrink-0"
                                 onError={e => { (e.target as HTMLImageElement).src = "https://mc-heads.net/avatar/steve/28"; }}
                               />
-                              <Link href={`/players/${player.playerId}`}
+                              <Link href={`/players/${player.ign}`}
                                 className="font-bold text-sm text-white hover:text-primary transition-colors">
-                                {player.username}
+                                {player.ign}
                               </Link>
                             </div>
-                          </td>
-                          <td className="px-3 py-3">
-                            <RegionBadge region={player.region} />
                           </td>
                           <td className="px-3 py-3 text-center">
                             <span className="text-xs text-muted-foreground tabular-nums">{player.rankedGamemodes}</span>
                           </td>
                           <td className="px-3 py-3">
-                            {bestMode?.tierName ? (
+                            {player.bestTier ? (
                               <div className="flex items-center gap-2">
-                                <TierBadge tierName={bestMode.tierName} tierColor={bestMode.tierColor} />
-                                <div className="flex items-center gap-1">
-                                  <GamemodeIcon name={bestMode.gamemodeName} size={14} />
-                                  <span className="text-[10px] text-muted-foreground/50">{bestMode.gamemodeName}</span>
-                                </div>
+                                <TierBadge tierName={player.bestTier} tierColor={player.bestTierColor} />
+                                {Object.keys(player.tiers)[0] && (
+                                  <div className="flex items-center gap-1">
+                                    <GamemodeIcon name={Object.keys(player.tiers)[0]} size={14} />
+                                    <span className="text-[10px] text-muted-foreground/50 capitalize">{Object.keys(player.tiers)[0]}</span>
+                                  </div>
+                                )}
                               </div>
                             ) : <span className="text-xs text-muted-foreground/40">Unranked</span>}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <span className={`font-black text-sm font-mono tabular-nums ${player.rank <= 3 ? "text-primary" : "text-white/70"}`}>
-                              {bestElo > 0 ? bestElo : "—"}
-                            </span>
                           </td>
                         </tr>
                       );
@@ -195,7 +158,7 @@ export default function Players() {
               </div>
             ) : (
               <div className="py-20 text-center text-sm text-muted-foreground">
-                No players found{search ? ` matching "${search}"` : ""}.
+                No players found{search ? ` matching "${search}"` : " yet — the bot will populate rankings."}.
               </div>
             )}
           </motion.div>

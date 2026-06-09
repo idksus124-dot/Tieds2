@@ -10,15 +10,12 @@ import { WelcomeBanner } from "@/components/ui/welcome-banner";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Leaderboard from "@/pages/leaderboard";
-import Matches from "@/pages/matches";
 import Tests from "@/pages/tests";
 import Announcements from "@/pages/announcements";
 import AnnouncementDetail from "@/pages/announcement-detail";
-import Admin from "@/pages/admin";
-import Login from "@/pages/login";
-import Profile from "@/pages/profile";
 import Compare from "@/pages/compare";
 import Players from "@/pages/players";
+import PlayerProfile from "@/pages/player-profile";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,15 +46,12 @@ function Router() {
             <Switch>
               <Route path="/" component={Home} />
               <Route path="/leaderboard" component={Leaderboard} />
-              <Route path="/matches" component={Matches} />
               <Route path="/tests" component={Tests} />
               <Route path="/announcements" component={Announcements} />
               <Route path="/announcements/:id" component={AnnouncementDetail} />
-              <Route path="/admin" component={Admin} />
-              <Route path="/login" component={Login} />
-              <Route path="/profile" component={Profile} />
               <Route path="/compare" component={Compare} />
               <Route path="/players" component={Players} />
+              <Route path="/players/:ign" component={PlayerProfile} />
               <Route path="/news" component={Announcements} />
               <Route component={NotFound} />
             </Switch>

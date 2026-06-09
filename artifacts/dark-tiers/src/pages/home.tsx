@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useGetStats, useGetRecentActivity, useGetSettings, useGetMe } from "@workspace/api-client-react";
+import { fetchStats } from "@/lib/api";
 import { Link } from "wouter";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import { ChevronRight, Zap, Shield, Swords, Star, Trophy, Users, MessageCircle, Copy, Check, X, Info, Server } from "lucide-react";
@@ -282,9 +282,7 @@ function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: nu
 
 /* ─── Main page ──────────────────────────────────────────── */
 export default function Home() {
-  const { data: stats }        = useGetStats();
-  const { data: settingsData } = useGetSettings();
-  const { data: me, isLoading: meLoading } = useGetMe();
+  const { data: stats } = useQuery({ queryKey: ["stats"], queryFn: fetchStats });
 
   const { data: tierResults = [] } = useQuery({
     queryKey: ["tierlist-external"],
@@ -296,10 +294,8 @@ export default function Home() {
   const topPlayers = deduplicateByPlayer(tierResults).slice(0, 5);
   const latestResult = [...tierResults].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0] ?? null;
 
-  const settings   = settingsData as any;
-  const serverIp   = settings?.serverIp  || "";
-  const discordUrl = settings?.discordUrl || "https://discord.gg/mWHwDR8bg7";
-  const isLoggedIn = !meLoading && !!me;
+  const serverIp   = "";
+  const discordUrl = "https://discord.gg/mWHwDR8bg7";
   const [showInfo, setShowInfo] = useState(false);
   const heroRef = useRef<HTMLElement | null>(null);
   const spotlight = useMouseSpotlight(heroRef);
@@ -693,76 +689,6 @@ export default function Home() {
       </section>
 
       {/* ══ REGISTER CTA (only for visitors) ═══════════════════ */}
-      {!isLoggedIn && <section className="relative overflow-hidden py-20 px-4">
-        {/* Animated background */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `radial-gradient(ellipse 60% 80% at 50% 50%, rgba(109,40,217,0.15), transparent)`
-          }} />
-          <motion.div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full"
-            style={{ background: "rgba(109,40,217,0.06)" }}
-            animate={{ scale: [1, 1.15, 1], opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </div>
-
-        <Reveal>
-          <div className="relative max-w-2xl mx-auto text-center flex flex-col items-center gap-6">
-            {/* Animated icon */}
-            <motion.div
-              className="w-20 h-20 rounded-3xl bg-primary/15 border border-primary/30 flex items-center justify-center"
-              animate={{
-                boxShadow: ["0 0 0px rgba(139,92,246,0.2)", "0 0 40px rgba(139,92,246,0.5)", "0 0 0px rgba(139,92,246,0.2)"]
-              }}
-              transition={{ duration: 3, repeat: Infinity }}
-            >
-              <Trophy className="w-10 h-10 text-primary" />
-            </motion.div>
-
-            <div>
-              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-3">Get Ranked Today</div>
-              <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-3">
-                Ready to prove your skill?
-              </h2>
-              <p className="text-muted-foreground text-base leading-relaxed max-w-md mx-auto">
-                Create your free account, get tested by certified players, and claim your official tier on the global leaderboard.
-              </p>
-            </div>
-
-            {/* Feature pills */}
-            <div className="flex flex-wrap gap-2 justify-center">
-              {["Free to join", "8 Gamemodes", "Official ELO ranking", "Minecraft avatars"].map((f, i) => (
-                <motion.span key={f}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.06, duration: 0.3, ease: EASE }}
-                  className="text-xs font-semibold text-primary/80 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full"
-                >
-                  {f}
-                </motion.span>
-              ))}
-            </div>
-
-            {/* CTA buttons */}
-            <div className="flex flex-wrap gap-3 justify-center">
-              <motion.div whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.97 }} transition={{ duration: 0.15 }}>
-                <Link href="/login"
-                  className="inline-flex items-center gap-2.5 bg-primary hover:bg-primary/90 text-white px-8 py-4 rounded-xl font-black text-base transition-all shadow-[0_0_30px_rgba(139,92,246,0.5)] hover:shadow-[0_0_50px_rgba(139,92,246,0.7)]">
-                  Register Free
-                </Link>
-              </motion.div>
-              <motion.div whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.97 }} transition={{ duration: 0.15 }}>
-                <Link href="/leaderboard"
-                  className="inline-flex items-center gap-2 border border-white/15 text-white/70 hover:text-white hover:border-white/30 px-8 py-4 rounded-xl font-bold text-base transition-all hover:bg-white/5">
-                  Browse Rankings <ChevronRight className="w-4 h-4" />
-                </Link>
-              </motion.div>
-            </div>
-          </div>
-        </Reveal>
-      </section>}
 
       {/* ══ INFO MODAL ══════════════════════════════════════════ */}
       {showInfo && <InfoModal onClose={() => setShowInfo(false)} discordUrl={discordUrl} />}

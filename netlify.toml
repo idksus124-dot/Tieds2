@@ -1,6 +1,6 @@
 [build]
-  # Build the frontend (static) and the API serverless handler
-  command = "pnpm install --frozen-lockfile && pnpm --filter @workspace/dark-tiers run build && node artifacts/api-server/build-netlify.mjs"
+  # Build the static frontend only — API is served by Netlify Functions v2
+  command = "pnpm install --frozen-lockfile && pnpm --filter @workspace/dark-tiers run build"
   publish = "artifacts/dark-tiers/dist/public"
   functions = "netlify/functions"
 
@@ -10,16 +10,8 @@
   # Frontend: build at root path (no Replit path prefix)
   BASE_PATH = "/"
 
-# Route all /api/* requests to the Express serverless handler.
-# event.path in the function receives the ORIGINAL path (e.g. /api/players),
-# which Express handles correctly since routes are mounted at /api.
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/api"
-  status = 200
-  force = true
-
-# SPA fallback — all other paths serve index.html so client-side routing works
+# SPA fallback — Netlify Functions v2 handle /api/* directly via their path config.
+# All remaining paths serve index.html for client-side routing.
 [[redirects]]
   from = "/*"
   to = "/index.html"
