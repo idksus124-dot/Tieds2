@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchStats } from "@/lib/api";
+import { fetchStats, fetchLeaderboard, type LeaderboardPlayer } from "@/lib/api";
 import { Link } from "wouter";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import { ChevronRight, Zap, Shield, Swords, Star, Trophy, Users, MessageCircle, Copy, Check, X, Info, Server } from "lucide-react";
@@ -291,7 +291,13 @@ export default function Home() {
     staleTime: 9_000,
   });
 
-  const topPlayers = deduplicateByPlayer(tierResults).slice(0, 5);
+  const { data: leaderboardPlayers = [] } = useQuery({
+    queryKey: ["leaderboard"],
+    queryFn: fetchLeaderboard,
+    refetchInterval: 30_000,
+  });
+
+  const topPlayers: LeaderboardPlayer[] = leaderboardPlayers.slice(0, 5);
   const latestResult = [...tierResults].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0] ?? null;
 
   const serverIp   = "";
@@ -421,13 +427,9 @@ export default function Home() {
               </div>
 
               <div className="divide-y divide-white/5">
-                {topPlayers.length ? topPlayers.map((entry, i) => {
-                  const rankColor = RANK_COLOR[entry.rankEarned] ?? "#94a3b8";
-                  return (
-                    <div
-                      key={entry.resultId}
-                      className="flex items-center gap-3 px-4 py-3 hover:brightness-105 transition-all relative overflow-hidden"
-                    >
+                {topPlayers.length ? topPlayers.map((entry, i) => (
+                  <Link key={entry.ign} href={`/players/${entry.ign}`}>
+                    <div className="flex items-center gap-3 px-4 py-3 hover:brightness-105 transition-all relative overflow-hidden cursor-pointer">
                       {RANK_ROW_COLOR[i] && (
                         <div className="pointer-events-none absolute inset-0 z-0" style={{
                           background: RANK_ROW_COLOR[i],
@@ -442,19 +444,19 @@ export default function Home() {
                         {i + 1}
                       </span>
                       <img
-                        src={`https://mc-heads.net/body/${entry.username}/48`}
-                        alt={entry.username}
+                        src={`https://mc-heads.net/body/${entry.ign}/48`}
+                        alt={entry.ign}
                         className="h-10 w-auto object-contain flex-shrink-0 drop-shadow-lg z-10"
-                        onError={e => { (e.target as HTMLImageElement).src = `https://mc-heads.net/avatar/${entry.username}/32`; }}
+                        onError={e => { (e.target as HTMLImageElement).src = `https://mc-heads.net/avatar/${entry.ign}/32`; }}
                       />
-                      <span className="flex-1 font-bold text-sm text-white min-w-0 truncate z-10">{entry.username}</span>
+                      <span className="flex-1 font-bold text-sm text-white min-w-0 truncate z-10">{entry.ign}</span>
                       <div className="flex flex-col items-end gap-0.5 flex-shrink-0 z-10">
-                        <span className="text-[11px] font-black" style={{ color: rankColor }}>{abbreviateRank(entry.rankEarned)}</span>
-                        <span className="text-[10px] text-white/40">{entry.gamemode}</span>
+                        <span className="text-[11px] font-black" style={{ color: entry.bestTierColor ?? "#94a3b8" }}>{entry.bestTier ?? "—"}</span>
+                        <span className="text-[10px] text-white/40">{entry.rankedGamemodes} mode{entry.rankedGamemodes !== 1 ? "s" : ""}</span>
                       </div>
                     </div>
-                  );
-                }) : (
+                  </Link>
+                )) : (
                   <div className="px-4 py-8 text-center text-muted-foreground text-sm">No ranked players yet.</div>
                 )}
               </div>
@@ -510,13 +512,9 @@ export default function Home() {
               </Link>
             </div>
             <div className="divide-y divide-white/5">
-              {topPlayers.length ? topPlayers.map((entry, i) => {
-                const rankColor = RANK_COLOR[entry.rankEarned] ?? "#94a3b8";
-                return (
-                  <div
-                    key={entry.resultId}
-                    className="flex items-center gap-3 px-5 py-3.5 hover:brightness-105 transition-all relative overflow-hidden"
-                  >
+              {topPlayers.length ? topPlayers.map((entry, i) => (
+                <Link key={entry.ign} href={`/players/${entry.ign}`}>
+                  <div className="flex items-center gap-3 px-5 py-3.5 hover:brightness-105 transition-all relative overflow-hidden cursor-pointer">
                     {RANK_ROW_COLOR[i] && (
                       <div className="pointer-events-none absolute inset-0 z-0" style={{
                         background: RANK_ROW_COLOR[i],
@@ -531,26 +529,26 @@ export default function Home() {
                       {i + 1}
                     </span>
                     <img
-                      src={`https://mc-heads.net/body/${entry.username}/48`}
-                      alt={entry.username}
+                      src={`https://mc-heads.net/body/${entry.ign}/48`}
+                      alt={entry.ign}
                       className="h-10 w-auto object-contain flex-shrink-0 drop-shadow-lg z-10"
-                      onError={e => { (e.target as HTMLImageElement).src = `https://mc-heads.net/avatar/${entry.username}/32`; }}
+                      onError={e => { (e.target as HTMLImageElement).src = `https://mc-heads.net/avatar/${entry.ign}/32`; }}
                     />
-                    <span className="flex-1 font-bold text-sm text-white min-w-0 break-words z-10">{entry.username}</span>
+                    <span className="flex-1 font-bold text-sm text-white min-w-0 break-words z-10">{entry.ign}</span>
                     <div className="flex flex-col items-end gap-0.5 flex-shrink-0 z-10">
-                      <span className="text-[11px] font-black" style={{ color: rankColor }}>{abbreviateRank(entry.rankEarned)}</span>
-                      <span className="text-[10px] text-white/40">{entry.gamemode}</span>
+                      <span className="text-[11px] font-black" style={{ color: entry.bestTierColor ?? "#94a3b8" }}>{entry.bestTier ?? "—"}</span>
+                      <span className="text-[10px] text-white/40">{entry.rankedGamemodes} mode{entry.rankedGamemodes !== 1 ? "s" : ""}</span>
                     </div>
                   </div>
-                );
-              }) : (
+                </Link>
+              )) : (
                 <div className="px-5 py-8 text-center text-muted-foreground text-sm">No ranked players yet.</div>
               )}
             </div>
             <div className="px-5 py-3 bg-black/20 border-t border-white/5 flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <Users className="w-3 h-3" />
-                {tierResults.length} results
+                {leaderboardPlayers.length} ranked
               </div>
               <Link href="/leaderboard" className="text-[11px] text-primary hover:text-primary/80 transition-colors">
                 Full Board
