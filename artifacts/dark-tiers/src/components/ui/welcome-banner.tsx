@@ -5,7 +5,7 @@ import { X, Sparkles } from "lucide-react";
 const STORAGE_KEY = "dt_welcome_dismissed_v2";
 const EASE = [0.25, 0.1, 0.25, 1] as const;
 
-const DISCORD_URL = "https://discord.gg/mWHwDR8bg7";
+const DISCORD_URL = "https://discord.gg/cG7Mkg6NgG";
 
 export function WelcomeBanner() {
   const [dismissed, setDismissed] = useState(true);
