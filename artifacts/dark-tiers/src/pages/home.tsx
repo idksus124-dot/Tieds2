@@ -396,7 +396,7 @@ export default function Home() {
               className="flex items-center gap-6 pt-1">
               <Counter value={stats?.totalPlayers ?? 0} label="Players Ranked" />
               <div className="w-px h-10 bg-white/10" />
-              <Counter value={stats?.totalMatches ?? 0} label="Matches Played" />
+              <Counter value={stats?.totalUpdates ?? 0} label="Tier Updates" />
               <div className="w-px h-10 bg-white/10" />
               <Counter value={8} label="Game Modes" />
             </motion.div>

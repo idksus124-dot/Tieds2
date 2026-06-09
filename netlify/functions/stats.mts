@@ -9,16 +9,26 @@ export default async () => {
   };
 
   try {
-    const store = getStore("players");
-    const { blobs } = await store.list();
+    const [playerStore, logStore] = [getStore("players"), getStore("logs")];
+    const [{ blobs: players }, { blobs: logs }] = await Promise.all([
+      playerStore.list(),
+      logStore.list(),
+    ]);
 
-    return new Response(JSON.stringify({
-      totalPlayers: blobs.length,
-      totalMatches: 0,
-      gamemodes: 8,
-    }), { headers });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        totalPlayers: players.length,
+        totalUpdates: logs.length,
+        gamemodes: 8,
+      }),
+      { headers }
+    );
   } catch {
-    return new Response(JSON.stringify({ totalPlayers: 0, totalMatches: 0, gamemodes: 8 }), { headers });
+    return new Response(
+      JSON.stringify({ success: true, totalPlayers: 0, totalUpdates: 0, gamemodes: 8 }),
+      { headers }
+    );
   }
 };
 
