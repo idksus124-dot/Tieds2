@@ -295,7 +295,7 @@ export default function Home() {
   const latestResult = [...tierResults].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0] ?? null;
 
   const serverIp   = "";
-  const discordUrl = "https://discord.gg/mWHwDR8bg7";
+  const discordUrl = "https://discord.gg/YHay9tnENz";
   const [showInfo, setShowInfo] = useState(false);
   const heroRef = useRef<HTMLElement | null>(null);
   const spotlight = useMouseSpotlight(heroRef);

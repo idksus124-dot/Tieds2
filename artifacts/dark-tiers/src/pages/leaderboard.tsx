@@ -354,18 +354,18 @@ export default function Leaderboard() {
         </div>
 
         {/* Tabs */}
-        <div className="flex items-end gap-0 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap mb-4">
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => { setView(tab.id); setSearch(""); }}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition-all -mb-px z-10
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg transition-all
                 ${view === tab.id
-                  ? "text-white bg-card border border-border/60 border-b-0 rounded-t-xl"
-                  : "text-muted-foreground hover:text-white"
+                  ? "bg-primary/20 text-white border border-primary/40 shadow-[0_0_12px_rgba(139,92,246,0.2)]"
+                  : "text-muted-foreground hover:text-white hover:bg-white/5 border border-transparent"
                 }`}
             >
-              {tab.id !== "overall" && <GamemodeIcon name={tab.label} size={14} />}
+              <GamemodeIcon name={tab.id === "overall" ? "Overall" : tab.label} size={14} />
               {tab.label}
             </button>
           ))}
@@ -379,7 +379,7 @@ export default function Leaderboard() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.12 }}
-            className="border border-border/60 bg-card rounded-b-xl rounded-tr-xl overflow-hidden"
+            className="border border-border/60 bg-card rounded-xl overflow-hidden"
           >
             {isLoading ? (
               <div className="p-4 space-y-3">

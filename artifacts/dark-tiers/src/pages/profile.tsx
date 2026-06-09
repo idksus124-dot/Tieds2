@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { User, Save, ChevronLeft, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 
-const DISCORD_URL = "https://discord.gg/mWHwDR8bg7";
+const DISCORD_URL = "https://discord.gg/YHay9tnENz";
 const REGIONS = ["NA", "EU", "AS", "OC", "SA"] as const;
 
 export default function Profile() {

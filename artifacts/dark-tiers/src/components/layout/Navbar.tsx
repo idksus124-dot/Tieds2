@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const DISCORD_URL = "https://discord.gg/cG7Mkg6NgG";
+const DISCORD_URL = "https://discord.gg/YHay9tnENz";
 
 function DiscordIcon({ size = 16 }: { size?: number }) {
   return (
