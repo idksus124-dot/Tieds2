@@ -3,10 +3,11 @@ import { useRoute } from "wouter";
 import { TierBadge } from "@/components/ui/tier-badge";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Trophy, Swords, Star, TrendingUp, Shield, Zap, Award } from "lucide-react";
+import { Trophy, Swords, Star, TrendingUp, Shield, Zap, Award, GitCompare } from "lucide-react";
 import { fetchPlayer, GAMEMODES, type PlayerDetail } from "@/lib/api";
 import { GamemodeIcon } from "@/lib/gamemode-icons";
 import { timeAgo } from "@/lib/tierlist-api";
+import { Link } from "wouter";
 
 /* ── Achievements ────────────────────────────────────────── */
 interface AchievementDef {
@@ -116,6 +117,12 @@ export default function PlayerProfile() {
                   Discord: {player.userId}
                 </div>
               )}
+              <Link href={`/compare?a=${encodeURIComponent(player.ign)}`} className="mt-4 z-10 w-full">
+                <div className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary/15 hover:bg-primary/25 border border-primary/30 hover:border-primary/50 text-primary text-xs font-bold transition-all duration-200">
+                  <GitCompare className="w-3.5 h-3.5" />
+                  Compare Player
+                </div>
+              </Link>
             </div>
           </motion.div>
 

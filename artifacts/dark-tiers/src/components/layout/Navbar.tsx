@@ -18,10 +18,8 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { href: "/leaderboard",   label: "Leaderboard" },
-    { href: "/compare",       label: "Compare" },
-    { href: "/tests",         label: "Tier Testers" },
-    { href: "/announcements", label: "News" },
+    { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/compare",     label: "Compare" },
   ];
 
   const isActive = (href: string) =>

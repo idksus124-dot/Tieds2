@@ -364,12 +364,25 @@ export default function Compare() {
     typeof window !== "undefined" ? window.location.search : ""
   );
 
+  const preloadIgn = params.get("a") ?? "";
+
   const [p1Id, setP1Id] = useState<number | null>(
     params.get("p1") ? Number(params.get("p1")) : null
   );
   const [p2Id, setP2Id] = useState<number | null>(
     params.get("p2") ? Number(params.get("p2")) : null
   );
+
+  /* Auto-select player 1 when arriving from a profile page (?a=IGN) */
+  const { data: preloadData } = useListPlayers(
+    { search: preloadIgn, limit: 1 },
+    { query: { enabled: !!preloadIgn && !params.get("p1") } as any }
+  );
+  useEffect(() => {
+    if (!preloadIgn || params.get("p1")) return;
+    const found = (preloadData as any)?.[0] ?? (preloadData as any)?.players?.[0];
+    if (found?.id) setP1Id(found.id);
+  }, [preloadData, preloadIgn]);
 
   // Sync selections → URL params
   useEffect(() => {
