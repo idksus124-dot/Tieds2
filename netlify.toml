@@ -6,6 +6,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  PNPM_VERSION = "10"
   # Frontend: build at root path (no Replit path prefix)
   BASE_PATH = "/"
 
