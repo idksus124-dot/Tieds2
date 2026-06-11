@@ -1,10 +1,13 @@
 import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/functions";
 
-/* ── Tier scoring: HT1 (best) → HT2 → ... → HT5 → LT1 → ... → LT5 (worst) ── */
+/* ── Tier scoring: HT1 > LT1 > HT2 > LT2 > HT3 > LT3 > HT4 > LT4 > HT5 > LT5 ── */
 const TIER_SCORE: Record<string, number> = {
-  HT1: 10, HT2: 9, HT3: 8, HT4: 7, HT5: 6,
-  LT1: 5,  LT2: 4, LT3: 3, LT4: 2, LT5: 1,
+  HT1: 10, LT1: 9,
+  HT2: 8,  LT2: 7,
+  HT3: 6,  LT3: 5,
+  HT4: 4,  LT4: 3,
+  HT5: 2,  LT5: 1,
 };
 
 const TIER_COLOR: Record<string, string> = {
