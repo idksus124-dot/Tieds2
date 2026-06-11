@@ -62,8 +62,12 @@ export default async () => {
           rankedGamemodes: scored.filter(e => e.score > 0).length,
         };
       })
-      /* Sort: best tier first, then alphabetically by IGN for equal tiers */
-      .sort((a, b) => b.bestScore - a.bestScore || a.ign.localeCompare(b.ign))
+      /* Sort: best tier first, then more gamemodes ranked, then alphabetically */
+      .sort((a, b) =>
+        b.bestScore - a.bestScore ||
+        b.rankedGamemodes - a.rankedGamemodes ||
+        a.ign.localeCompare(b.ign)
+      )
       .map((p, i) => ({ ...p, rank: i + 1 }));
 
     return new Response(JSON.stringify(result), { headers });
