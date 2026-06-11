@@ -43,7 +43,9 @@ export default async () => {
           score: TIER_SCORE[v.tier] ?? 0,
           updatedAt: v.updatedAt,
         }));
-        const bestScore = scored.length > 0 ? Math.max(...scored.map(e => e.score)) : 0;
+        const rankedScored = scored.filter(e => e.score > 0);
+        const bestScore = rankedScored.length > 0 ? Math.max(...rankedScored.map(e => e.score)) : 0;
+        const totalScore = rankedScored.reduce((sum, e) => sum + e.score, 0);
         const bestEntry = scored.find(e => e.score === bestScore);
 
         return {
@@ -59,12 +61,14 @@ export default async () => {
           bestTier: bestEntry?.tier ?? null,
           bestTierColor: bestEntry ? (TIER_COLOR[bestEntry.tier] ?? null) : null,
           bestScore,
-          rankedGamemodes: scored.filter(e => e.score > 0).length,
+          totalScore,
+          rankedGamemodes: rankedScored.length,
         };
       })
-      /* Sort: best tier first, then more gamemodes ranked, then alphabetically */
+      /* Sort: best single tier → total score across all modes → most modes → alpha */
       .sort((a, b) =>
         b.bestScore - a.bestScore ||
+        b.totalScore - a.totalScore ||
         b.rankedGamemodes - a.rankedGamemodes ||
         a.ign.localeCompare(b.ign)
       )
