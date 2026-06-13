@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import {
   useListPlayers,
   useGetPlayer,
@@ -11,9 +12,10 @@ import { TierBadge } from "@/components/ui/tier-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Trophy, Swords, TrendingUp, Search, X, ArrowLeftRight,
-  Shield, Star, ChevronRight, Users,
+  Shield, Star, ChevronRight, Users, Loader2,
 } from "lucide-react";
 import { Link } from "wouter";
+import { fetchTierResults, deduplicateResults } from "@/lib/tierlist-api";
 
 const EASE = [0.25, 0.1, 0.25, 1] as const;
 
@@ -52,10 +54,17 @@ function PlayerPicker({
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const { data } = useListPlayers({ search: query || undefined, limit: 20 });
+  const { data, refetch: refetchPlayers } = useListPlayers({ search: query || undefined, limit: 20 });
   const { data: selected } = useGetPlayer(selectedId!, {
     query: { enabled: !!selectedId } as any,
+  });
+
+  const { data: rawTierlist = [] } = useQuery({
+    queryKey: ["tierlist-external"],
+    queryFn: fetchTierResults,
+    staleTime: 9_000,
   });
 
   useEffect(() => {
@@ -74,6 +83,54 @@ function PlayerPicker({
     side === "left"
       ? "bg-primary/20 border-primary/40 text-primary"
       : "bg-violet-500/20 border-violet-400/40 text-violet-300";
+
+  const dbPlayers = (data?.players ?? []).filter(p => p.id !== excludeId);
+  const dbIgnsLower = new Set(dbPlayers.map((p: any) => p.username.toLowerCase()));
+
+  const externalOnly = query.length >= 2
+    ? deduplicateResults(rawTierlist)
+        .filter(r =>
+          r.username.toLowerCase().includes(query.toLowerCase()) &&
+          !dbIgnsLower.has(r.username.toLowerCase())
+        )
+        .slice(0, 8)
+    : [];
+
+  const totalResults = dbPlayers.length + externalOnly.length;
+
+  async function selectExternal(username: string) {
+    setSyncing(true);
+    setOpen(false);
+    try {
+      await fetch("/api/tierlist");
+      for (let i = 0; i < 12; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        const res = await fetch(`/api/players?search=${encodeURIComponent(username)}&limit=5`);
+        if (res.ok) {
+          const json = await res.json();
+          const found = (json.players ?? []).find(
+            (p: any) => p.username.toLowerCase() === username.toLowerCase()
+          );
+          if (found) {
+            onSelect(found.id);
+            setQuery("");
+            setSyncing(false);
+            return;
+          }
+        }
+      }
+    } catch {}
+    setSyncing(false);
+  }
+
+  if (syncing) {
+    return (
+      <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border ${accentCls}`}>
+        <Loader2 className="w-4 h-4 text-muted-foreground animate-spin flex-shrink-0" />
+        <span className="text-sm text-muted-foreground">Syncing player...</span>
+      </div>
+    );
+  }
 
   if (selected && selectedId) {
     const p = selected as any;
@@ -126,32 +183,52 @@ function PlayerPicker({
             transition={{ duration: 0.12 }}
             className="absolute z-50 top-full mt-1.5 left-0 right-0 rounded-xl border border-white/10 bg-[#0e0e14] shadow-2xl overflow-hidden"
           >
-            {(data?.players ?? []).length === 0 ? (
-              <div className="px-4 py-3 text-sm text-muted-foreground">No players found</div>
+            {totalResults === 0 ? (
+              <div className="px-4 py-3 text-sm text-muted-foreground">
+                {query.length < 2 ? "Type to search players..." : "No players found"}
+              </div>
             ) : (
               <div className="max-h-56 overflow-y-auto divide-y divide-white/5">
-                {(data?.players ?? [])
-                  .filter(p => p.id !== excludeId)
-                  .map(p => (
-                    <button
-                      key={p.id}
-                      onClick={() => { onSelect(p.id); setOpen(false); setQuery(""); }}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-left"
-                    >
-                      <img
-                        src={mcHead(p.uuid, 28)}
-                        alt={p.username}
-                        className="w-7 h-7 rounded bg-black flex-shrink-0"
-                        onError={e => { (e.target as HTMLImageElement).src = mcHead("steve", 28); }}
-                      />
-                      <span className="font-semibold text-sm text-white truncate">{p.username}</span>
-                      {p.region && (
-                        <span className={`ml-auto text-[10px] font-black px-1.5 py-0.5 rounded border ${REGION_CLS[p.region] ?? "text-white/40 border-white/10"}`}>
-                          {p.region}
-                        </span>
-                      )}
-                    </button>
-                  ))}
+                {dbPlayers.map((p: any) => (
+                  <button
+                    key={p.id}
+                    onClick={() => { onSelect(p.id); setOpen(false); setQuery(""); }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-left"
+                  >
+                    <img
+                      src={mcHead(p.uuid, 28)}
+                      alt={p.username}
+                      className="w-7 h-7 rounded bg-black flex-shrink-0"
+                      onError={e => { (e.target as HTMLImageElement).src = mcHead("steve", 28); }}
+                    />
+                    <span className="font-semibold text-sm text-white truncate">{p.username}</span>
+                    {p.region && (
+                      <span className={`ml-auto text-[10px] font-black px-1.5 py-0.5 rounded border ${REGION_CLS[p.region] ?? "text-white/40 border-white/10"}`}>
+                        {p.region}
+                      </span>
+                    )}
+                  </button>
+                ))}
+                {externalOnly.map(r => (
+                  <button
+                    key={`ext-${r.username}`}
+                    onClick={() => selectExternal(r.username)}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-left"
+                  >
+                    <img
+                      src={mcHead(r.username, 28)}
+                      alt={r.username}
+                      className="w-7 h-7 rounded bg-black flex-shrink-0"
+                      onError={e => { (e.target as HTMLImageElement).src = mcHead("steve", 28); }}
+                    />
+                    <span className="font-semibold text-sm text-white truncate">{r.username}</span>
+                    {r.region && (
+                      <span className={`ml-auto text-[10px] font-black px-1.5 py-0.5 rounded border text-white/40 border-white/10`}>
+                        {r.region}
+                      </span>
+                    )}
+                  </button>
+                ))}
               </div>
             )}
           </motion.div>
