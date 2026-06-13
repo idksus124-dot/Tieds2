@@ -169,7 +169,7 @@ function PlayerCard({ player }: { player: OverallEntry }) {
 function TierColumn({ tierNum, entries }: { tierNum: number; entries: GmEntry[] }) {
   const style = TIER_NUM_STYLE[tierNum] ?? TIER_NUM_STYLE[5];
   return (
-    <div className={`flex-1 min-w-[200px] rounded-xl border ${style.border} bg-card/60 overflow-hidden`}>
+    <div className={`flex-shrink-0 w-[180px] rounded-xl border ${style.border} bg-card/60 overflow-hidden`}>
       <div className={`px-4 py-3 border-b ${style.border} bg-black/20`}>
         <div className="flex items-center gap-2">
           <img src={trophyImg} alt="Tier" className="w-5 h-5 object-contain opacity-80" style={{ filter: `drop-shadow(0 0 4px ${style.trophy})` }} />
@@ -416,7 +416,7 @@ export default function Leaderboard() {
                   </div>
                 )}
                 {allGmEntries.length > 0 ? (
-                  <div className="flex flex-wrap gap-4">
+                  <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(139,92,246,0.3) transparent" }}>
                     {[1, 2, 3, 4, 5].map(n =>
                       gmByTierNum[n].length > 0 ? (
                         <TierColumn key={n} tierNum={n} entries={gmByTierNum[n]} />
