@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, tiersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { ListTiersQueryParams, CreateTierBody, UpdateTierBody, UpdateTierParams, DeleteTierParams } from "@workspace/api-zod";
+import { requireAdmin } from "../middleware/require-admin";
 
 const router: IRouter = Router();
 
@@ -29,7 +30,7 @@ router.get("/tiers", async (req, res): Promise<void> => {
   res.json(tiers.map(formatTier));
 });
 
-router.post("/tiers", async (req, res): Promise<void> => {
+router.post("/tiers", requireAdmin, async (req, res): Promise<void> => {
   const parsed = CreateTierBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -50,7 +51,7 @@ router.post("/tiers", async (req, res): Promise<void> => {
   res.status(201).json(formatTier(tier));
 });
 
-router.patch("/tiers/:id", async (req, res): Promise<void> => {
+router.patch("/tiers/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = UpdateTierParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -80,7 +81,7 @@ router.patch("/tiers/:id", async (req, res): Promise<void> => {
   res.json(formatTier(tier));
 });
 
-router.delete("/tiers/:id", async (req, res): Promise<void> => {
+router.delete("/tiers/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = DeleteTierParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

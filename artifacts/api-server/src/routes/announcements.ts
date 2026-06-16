@@ -10,6 +10,7 @@ import {
   DeleteAnnouncementParams,
 } from "@workspace/api-zod";
 import { webhookAnnouncement } from "../lib/webhook";
+import { requireAdmin } from "../middleware/require-admin";
 
 const router: IRouter = Router();
 
@@ -49,7 +50,7 @@ router.get("/announcements", async (req, res): Promise<void> => {
   res.json({ announcements: formatted, total: count ?? 0, page, limit });
 });
 
-router.post("/announcements", async (req, res): Promise<void> => {
+router.post("/announcements", requireAdmin, async (req, res): Promise<void> => {
   const parsed = CreateAnnouncementBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
@@ -100,7 +101,7 @@ router.get("/announcements/:id", async (req, res): Promise<void> => {
   res.json(await formatAnnouncement(ann));
 });
 
-router.patch("/announcements/:id", async (req, res): Promise<void> => {
+router.patch("/announcements/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = UpdateAnnouncementParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   const parsed = UpdateAnnouncementBody.safeParse(req.body);
@@ -115,7 +116,7 @@ router.patch("/announcements/:id", async (req, res): Promise<void> => {
   res.json(await formatAnnouncement(ann));
 });
 
-router.delete("/announcements/:id", async (req, res): Promise<void> => {
+router.delete("/announcements/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = DeleteAnnouncementParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   const [ann] = await db.delete(announcementsTable).where(eq(announcementsTable.id, params.data.id)).returning();

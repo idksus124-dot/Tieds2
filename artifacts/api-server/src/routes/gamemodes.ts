@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, gamemodesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { CreateGamemodeBody, UpdateGamemodeBody, UpdateGamemodeParams, DeleteGamemodeParams } from "@workspace/api-zod";
+import { requireAdmin } from "../middleware/require-admin";
 
 const router: IRouter = Router();
 
@@ -19,7 +20,7 @@ router.get("/gamemodes", async (_req, res): Promise<void> => {
   );
 });
 
-router.post("/gamemodes", async (req, res): Promise<void> => {
+router.post("/gamemodes", requireAdmin, async (req, res): Promise<void> => {
   const parsed = CreateGamemodeBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -44,7 +45,7 @@ router.post("/gamemodes", async (req, res): Promise<void> => {
   });
 });
 
-router.patch("/gamemodes/:id", async (req, res): Promise<void> => {
+router.patch("/gamemodes/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = UpdateGamemodeParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -79,7 +80,7 @@ router.patch("/gamemodes/:id", async (req, res): Promise<void> => {
   });
 });
 
-router.delete("/gamemodes/:id", async (req, res): Promise<void> => {
+router.delete("/gamemodes/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = DeleteGamemodeParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
