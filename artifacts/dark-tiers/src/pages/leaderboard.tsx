@@ -41,6 +41,7 @@ type OverallEntry = {
   rankedGamemodes: number;
   tiers: Record<string, { tier: string; tierColor: string | null }>;
   source: "bot" | "external";
+  oldestTimestamp: number;
 };
 
 type GmEntry = {
@@ -49,6 +50,7 @@ type GmEntry = {
   tier: string | null;
   tierColor: string | null;
   region: string | null;
+  timestamp: number;
 };
 
 /* ── Helpers ─────────────────────────────────────────────── */
@@ -239,6 +241,10 @@ export default function Leaderboard() {
     rankedGamemodes: p.rankedGamemodes,
     tiers: Object.fromEntries(Object.entries(p.tiers).map(([gm, v]) => [gm, { tier: v.tier, tierColor: v.tierColor }])),
     source: "bot" as const,
+    oldestTimestamp: Object.values(p.tiers).reduce(
+      (min, t) => Math.min(min, new Date(t.updatedAt).getTime()),
+      Infinity
+    ),
   }));
 
   const botIgns = new Set(botPlayers.map(p => p.ign.toLowerCase()));
@@ -262,6 +268,10 @@ export default function Leaderboard() {
           const slug = normalizeGamemode(r.gamemode);
           tiers[slug] = { tier: abbreviateRank(r.rankEarned), tierColor: null };
         }
+        const oldestTimestamp = results.reduce(
+          (min, r) => Math.min(min, new Date(r.timestamp).getTime()),
+          Infinity
+        );
         return {
           rank: 0,
           ign: first.username,
@@ -270,13 +280,14 @@ export default function Leaderboard() {
           rankedGamemodes: ranked.length,
           tiers,
           source: "external" as const,
+          oldestTimestamp,
         };
       })
       .filter(p => p.overallScore > 0);
   })();
 
   const mergedOverall = [...botOverall, ...externalOverall]
-    .sort((a, b) => b.overallScore - a.overallScore)
+    .sort((a, b) => b.overallScore - a.overallScore || a.oldestTimestamp - b.oldestTimestamp)
     .map((p, i) => ({ ...p, rank: i + 1 }))
     .filter(p => !search || p.ign.toLowerCase().includes(search.toLowerCase()));
 
@@ -287,13 +298,21 @@ export default function Leaderboard() {
   const botGmEntries: GmEntry[] = view !== "overall"
     ? botPlayers
         .filter(p => p.tiers[currentGmSlug])
-        .sort((a, b) => TIER_SCORE[b.tiers[currentGmSlug]?.tier ?? ""] ?? 0 - (TIER_SCORE[a.tiers[currentGmSlug]?.tier ?? ""] ?? 0))
+        .sort((a, b) => {
+          const scoreB = TIER_SCORE[b.tiers[currentGmSlug]?.tier ?? ""] ?? 0;
+          const scoreA = TIER_SCORE[a.tiers[currentGmSlug]?.tier ?? ""] ?? 0;
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          const tsA = new Date(a.tiers[currentGmSlug]?.updatedAt ?? 0).getTime();
+          const tsB = new Date(b.tiers[currentGmSlug]?.updatedAt ?? 0).getTime();
+          return tsA - tsB;
+        })
         .map((p, i) => ({
           rank: i + 1,
           ign: p.ign,
           tier: p.tiers[currentGmSlug]?.tier ?? null,
           tierColor: p.tiers[currentGmSlug]?.tierColor ?? null,
           region: null,
+          timestamp: new Date(p.tiers[currentGmSlug]?.updatedAt ?? 0).getTime(),
         }))
     : [];
 
@@ -304,13 +323,19 @@ export default function Leaderboard() {
         .filter(r => normalizeGamemode(r.gamemode) === currentGmSlug
           && (RANK_SCORE[r.rankEarned] ?? 0) > 0
           && !botGmIgns.has(r.username.toLowerCase()))
-        .sort((a, b) => (RANK_SCORE[b.rankEarned] ?? 0) - (RANK_SCORE[a.rankEarned] ?? 0))
+        .sort((a, b) => {
+          const scoreB = RANK_SCORE[b.rankEarned] ?? 0;
+          const scoreA = RANK_SCORE[a.rankEarned] ?? 0;
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+        })
         .map((r, i) => ({
           rank: botGmEntries.length + i + 1,
           ign: r.username,
           tier: abbreviateRank(r.rankEarned),
           tierColor: null,
           region: REGION_ABBR[r.region] ?? r.region ?? null,
+          timestamp: new Date(r.timestamp).getTime(),
         }))
     : [];
 
