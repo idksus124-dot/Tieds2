@@ -11,6 +11,7 @@ import {
   GetPlayerRatingsParams,
   ListPlayerMatchesQueryParams,
 } from "@workspace/api-zod";
+import { requireStaff } from "../middleware/require-admin";
 
 const router: IRouter = Router();
 
@@ -102,7 +103,7 @@ router.get("/players", async (req, res): Promise<void> => {
   });
 });
 
-router.post("/players", async (req, res): Promise<void> => {
+router.post("/players", requireStaff, async (req, res): Promise<void> => {
   const parsed = CreatePlayerBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -174,7 +175,7 @@ router.get("/players/:id", async (req, res): Promise<void> => {
   });
 });
 
-router.patch("/players/:id", async (req, res): Promise<void> => {
+router.patch("/players/:id", requireStaff, async (req, res): Promise<void> => {
   const params = UpdatePlayerParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -212,7 +213,7 @@ router.patch("/players/:id", async (req, res): Promise<void> => {
   });
 });
 
-router.delete("/players/:id", async (req, res): Promise<void> => {
+router.delete("/players/:id", requireStaff, async (req, res): Promise<void> => {
   const params = DeletePlayerParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

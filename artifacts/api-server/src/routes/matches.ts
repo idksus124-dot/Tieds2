@@ -10,6 +10,7 @@ import {
   DeleteMatchParams,
 } from "@workspace/api-zod";
 import { webhookMatchCreated, webhookTierPromotion } from "../lib/webhook";
+import { requireStaff } from "../middleware/require-admin";
 
 const router: IRouter = Router();
 
@@ -71,7 +72,7 @@ router.get("/matches", async (req, res): Promise<void> => {
   res.json({ matches: formatted, total: count ?? 0, page, limit });
 });
 
-router.post("/matches", async (req, res): Promise<void> => {
+router.post("/matches", requireStaff, async (req, res): Promise<void> => {
   const parsed = CreateMatchBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -220,7 +221,7 @@ router.get("/matches/:id", async (req, res): Promise<void> => {
   res.json(await formatMatch(match));
 });
 
-router.patch("/matches/:id", async (req, res): Promise<void> => {
+router.patch("/matches/:id", requireStaff, async (req, res): Promise<void> => {
   const params = UpdateMatchParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   const parsed = UpdateMatchBody.safeParse(req.body);
@@ -233,7 +234,7 @@ router.patch("/matches/:id", async (req, res): Promise<void> => {
   res.json(await formatMatch(match));
 });
 
-router.delete("/matches/:id", async (req, res): Promise<void> => {
+router.delete("/matches/:id", requireStaff, async (req, res): Promise<void> => {
   const params = DeleteMatchParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   const [match] = await db.delete(matchesTable).where(eq(matchesTable.id, params.data.id)).returning();

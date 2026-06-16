@@ -8,6 +8,7 @@ import {
   UpdateTestParams,
   UpdateTestBody,
 } from "@workspace/api-zod";
+import { requireAuth, requireStaff } from "../middleware/require-admin";
 
 const router: IRouter = Router();
 
@@ -62,7 +63,7 @@ router.get("/tests", async (req, res): Promise<void> => {
   res.json({ tests: formatted, total: count ?? 0, page, limit });
 });
 
-router.post("/tests", async (req, res): Promise<void> => {
+router.post("/tests", requireAuth, async (req, res): Promise<void> => {
   const parsed = CreateTestBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
   const [test] = await db
@@ -86,7 +87,7 @@ router.get("/tests/:id", async (req, res): Promise<void> => {
   res.json(await formatTest(test));
 });
 
-router.patch("/tests/:id", async (req, res): Promise<void> => {
+router.patch("/tests/:id", requireStaff, async (req, res): Promise<void> => {
   const params = UpdateTestParams.safeParse(req.params);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
   const parsed = UpdateTestBody.safeParse(req.body);

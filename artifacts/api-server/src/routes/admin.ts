@@ -11,8 +11,11 @@ import {
   ChangePlayerTierParams,
   ChangePlayerTierBody,
 } from "@workspace/api-zod";
+import { requireAdmin } from "../middleware/require-admin";
 
 const router: IRouter = Router();
+
+router.use(requireAdmin);
 
 function formatUser(u: typeof usersTable.$inferSelect) {
   return {
