@@ -24,6 +24,7 @@ type PlayerEntry = {
   tiers: Record<string, { tier: string; score: number }>;
   bestTier: string | null;
   bestScore: number;
+  averageScore: number;
   rankedGamemodes: number;
 };
 
@@ -50,6 +51,7 @@ function buildPlayerMap(results: TierResult[]): Map<string, PlayerEntry> {
         tiers: {},
         bestTier: null,
         bestScore: 0,
+        averageScore: 0,
         rankedGamemodes: 0,
       });
     }
@@ -60,6 +62,11 @@ function buildPlayerMap(results: TierResult[]): Map<string, PlayerEntry> {
       entry.bestTier = tier;
     }
     entry.rankedGamemodes = Object.keys(entry.tiers).length;
+  }
+
+  for (const entry of map.values()) {
+    const scores = Object.values(entry.tiers).map(t => t.score).filter(s => s > 0);
+    entry.averageScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
   }
 
   return map;
@@ -162,7 +169,11 @@ function PlayerPicker({
           p.ign.toLowerCase().includes(query.toLowerCase()) &&
           p.ign.toLowerCase() !== excludeIgn?.toLowerCase()
         )
-        .sort((a, b) => b.bestScore - a.bestScore)
+        .sort((a, b) => {
+          if (b.averageScore !== a.averageScore) return b.averageScore - a.averageScore;
+          if (b.rankedGamemodes !== a.rankedGamemodes) return b.rankedGamemodes - a.rankedGamemodes;
+          return a.ign.localeCompare(b.ign);
+        })
         .slice(0, 15)
     : [];
 
@@ -271,6 +282,9 @@ function PlayerBanner({ player, side }: { player: PlayerEntry; side: "left" | "r
           {player.bestTier && <TierBadge tierName={player.bestTier} tierColor={null} />}
           <div className="text-[10px] text-muted-foreground/50 mt-1">
             {player.rankedGamemodes} mode{player.rankedGamemodes !== 1 ? "s" : ""} ranked
+          </div>
+          <div className="text-[11px] font-black text-primary mt-0.5">
+            avg {player.averageScore.toFixed(1)}
           </div>
         </div>
         {player.region && (

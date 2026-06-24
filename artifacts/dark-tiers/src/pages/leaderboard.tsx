@@ -231,15 +231,19 @@ export default function Leaderboard() {
   });
 
   /* ── Build overall tab ────────────────────────────────── */
-  const botOverall: OverallEntry[] = botPlayers.map(p => ({
-    rank: p.rank,
-    ign: p.ign,
-    region: null,
-    overallScore: p.bestScore,
-    rankedGamemodes: p.rankedGamemodes,
-    tiers: Object.fromEntries(Object.entries(p.tiers).map(([gm, v]) => [gm, { tier: v.tier, tierColor: v.tierColor }])),
-    source: "bot" as const,
-  }));
+  const botOverall: OverallEntry[] = botPlayers.map(p => {
+    const tierValues = Object.values(p.tiers).map(v => TIER_SCORE[v.tier] ?? 0).filter(s => s > 0);
+    const averageScore = tierValues.length > 0 ? tierValues.reduce((a, b) => a + b, 0) / tierValues.length : 0;
+    return {
+      rank: p.rank,
+      ign: p.ign,
+      region: null,
+      overallScore: averageScore,
+      rankedGamemodes: tierValues.length,
+      tiers: Object.fromEntries(Object.entries(p.tiers).map(([gm, v]) => [gm, { tier: v.tier, tierColor: v.tierColor }])),
+      source: "bot" as const,
+    };
+  });
 
   const botIgns = new Set(botPlayers.map(p => p.ign.toLowerCase()));
 
@@ -256,7 +260,8 @@ export default function Leaderboard() {
       .map(results => {
         const first = results[0];
         const ranked = results.filter(r => (RANK_SCORE[r.rankEarned] ?? 0) > 0);
-        const bestScore = ranked.length > 0 ? Math.max(...ranked.map(r => RANK_SCORE[r.rankEarned]!)) : 0;
+        const scores = ranked.map(r => RANK_SCORE[r.rankEarned]!);
+        const averageScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
         const tiers: Record<string, { tier: string; tierColor: string | null }> = {};
         for (const r of ranked) {
           const slug = normalizeGamemode(r.gamemode);
@@ -266,7 +271,7 @@ export default function Leaderboard() {
           rank: 0,
           ign: first.username,
           region: REGION_ABBR[first.region] ?? first.region ?? null,
-          overallScore: bestScore,
+          overallScore: averageScore,
           rankedGamemodes: ranked.length,
           tiers,
           source: "external" as const,
@@ -276,7 +281,11 @@ export default function Leaderboard() {
   })();
 
   const mergedOverall = [...botOverall, ...externalOverall]
-    .sort((a, b) => b.overallScore - a.overallScore)
+    .sort((a, b) => {
+      if (b.overallScore !== a.overallScore) return b.overallScore - a.overallScore;
+      if (b.rankedGamemodes !== a.rankedGamemodes) return b.rankedGamemodes - a.rankedGamemodes;
+      return a.ign.localeCompare(b.ign);
+    })
     .map((p, i) => ({ ...p, rank: i + 1 }))
     .filter(p => !search || p.ign.toLowerCase().includes(search.toLowerCase()));
 

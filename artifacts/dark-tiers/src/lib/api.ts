@@ -1,10 +1,10 @@
-/* ── Tier scoring: HT1 > LT1 > HT2 > LT2 > HT3 > LT3 > HT4 > LT4 > HT5 > LT5 ── */
+/* ── Tier scoring: HT1=100 … LT5=55 ── */
 export const TIER_SCORE: Record<string, number> = {
-  HT1: 10, LT1: 9,
-  HT2: 8,  LT2: 7,
-  HT3: 6,  LT3: 5,
-  HT4: 4,  LT4: 3,
-  HT5: 2,  LT5: 1,
+  HT1: 100, LT1: 95,
+  HT2: 90,  LT2: 85,
+  HT3: 80,  LT3: 75,
+  HT4: 70,  LT4: 65,
+  HT5: 60,  LT5: 55,
 };
 
 export const TIER_COLOR: Record<string, string> = {

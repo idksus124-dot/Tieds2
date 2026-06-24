@@ -35,11 +35,11 @@ export function normalizeGamemode(raw: string): string {
 export const EXTERNAL_API_URL = "/api/tierlist";
 
 export const RANK_SCORE: Record<string, number> = {
-  "High Tier 1": 10, "Low Tier 1": 9,
-  "High Tier 2": 8,  "Low Tier 2": 7,
-  "High Tier 3": 6,  "Low Tier 3": 5,
-  "High Tier 4": 4,  "Low Tier 4": 3,
-  "High Tier 5": 2,  "Low Tier 5": 1,
+  "High Tier 1": 100, "Low Tier 1": 95,
+  "High Tier 2": 90,  "Low Tier 2": 85,
+  "High Tier 3": 80,  "Low Tier 3": 75,
+  "High Tier 4": 70,  "Low Tier 4": 65,
+  "High Tier 5": 60,  "Low Tier 5": 55,
 };
 
 export const RANK_COLOR: Record<string, string> = {
